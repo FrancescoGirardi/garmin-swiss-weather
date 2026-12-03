@@ -22,7 +22,7 @@ This is a **watch app**, so you open it from Apps. It does not replace your norm
 3. To refresh the forecast yourself, use the watch's **Menu** action on the main screen.
 4. To add the glance, open the watch's glance list, choose **Edit → Add**, and select **MeteoSwiss Weather**.
 
-The app normally updates when you open it. If it cannot connect, it shows the saved forecast and its age. A first forecast needs a watch location; later updates can use the saved location.
+The app checks the watch's GPS position when you open it (unless it has a fix from the last 15 minutes) and then updates the forecast for that spot. A manual refresh also re-checks the position. The line above the battery shows the forecast's age and the town it is for (looked up from swisstopo's official list of localities; the coordinates are shown outside Switzerland or until the name arrives); it says "previous location" when the forecast is for somewhere else, and gives the reason when it is showing a saved forecast. If GPS fails, the last saved location is used. To find the town, the forecast position, rounded to about 100 m, is sent to swisstopo's public geo.admin.ch service as well as to Open-Meteo. Forecasts are only available in Switzerland and the surrounding Alpine area.
 
 ## Install a test build on quatix 8
 
@@ -37,7 +37,7 @@ An installed `.prg` may no longer be visible in OpenMTP after the watch processe
 
 ## Forecast source
 
-**Forecast data: MeteoSwiss ICON-CH2 via Open-Meteo.** This app is independent and is not affiliated with MeteoSwiss or Garmin. It does not display official weather warnings. The weather artwork in this project is original.
+**Forecast data: MeteoSwiss ICON-CH1 and ICON-CH2 via Open-Meteo.** This app is independent and is not affiliated with MeteoSwiss or Garmin. It does not display official weather warnings. The weather artwork in this project is original.
 
 ## Development
 

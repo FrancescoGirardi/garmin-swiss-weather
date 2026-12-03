@@ -115,12 +115,15 @@ function testPastHoursAdvanceToTomorrow(logger as Test.Logger) as Lang.Boolean {
 }
 
 (:test)
-function testSavedLocationFetchesBeforeGps(logger as Test.Logger) as Lang.Boolean {
+function testGpsCheckedBeforeFetch(logger as Test.Logger) as Lang.Boolean {
     var service = new MeteoSwissService(null);
     service.latitude = 47.3769;
     service.longitude = 8.5417;
-    service.lastLocationFix = service.now() - service.LOCATION_INTERVAL_SECONDS - 1;
-    Test.assertEqual(service.REFRESH_WEATHER, service.refreshAction()); // Saved coordinates win.
+    service.lastLocationFix = service.now() - service.LOCATION_FRESH_SECONDS - 1;
+    Test.assertEqual(service.REFRESH_LOCATION, service.refreshAction()); // Check position first.
+
+    service.lastLocationAttempt = service.now();
+    Test.assertEqual(service.REFRESH_WEATHER, service.refreshAction()); // GPS failed: use saved spot.
 
     var today = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
     var date = today.year.format("%04d") + "-" +
@@ -130,11 +133,15 @@ function testSavedLocationFetchesBeforeGps(logger as Test.Logger) as Lang.Boolea
         "hourlyAvailable" => true
     };
     service.lastFetch = service.now();
-    Test.assertEqual(service.REFRESH_LOCATION, service.refreshAction()); // Then update location.
+    Test.assertEqual(service.REFRESH_NONE, service.refreshAction()); // Fresh forecast, GPS throttled.
 
-    service.lastLocationAttempt = service.now();
-    Test.assertEqual(service.REFRESH_NONE, service.refreshAction()); // Throttle failed GPS.
+    service.forceFetch = true;
+    Test.assertEqual(service.REFRESH_WEATHER, service.refreshAction()); // Manual refresh still fetches.
+    service.forceFetch = false;
+
     service.lastLocationAttempt = null;
+    service.lastLocationFix = service.now();
+    Test.assertEqual(service.REFRESH_NONE, service.refreshAction()); // Fresh fix and forecast.
 
     service.locationInFlight = true;
     Test.assertEqual(service.REFRESH_NONE, service.refreshAction()); // Only one GPS attempt.
@@ -142,5 +149,69 @@ function testSavedLocationFetchesBeforeGps(logger as Test.Logger) as Lang.Boolea
     service.latitude = null;
     service.longitude = null;
     Test.assertEqual(service.REFRESH_LOCATION, service.refreshAction()); // First use needs GPS.
+    return true;
+}
+
+(:test)
+function testMoveMarksForecastElsewhere(logger as Test.Logger) as Lang.Boolean {
+    var service = new MeteoSwissService(null);
+    service.weather = {
+        "forecast" => [{"date" => "2030-01-01"}],
+        "latitude" => 47.3769,
+        "longitude" => 8.5417
+    };
+    service.latitude = 47.3769;
+    service.longitude = 8.5417;
+    service.setPosition(46.0037, 8.9511); // Lugano
+    Test.assert(service.isForecastElsewhere());
+    Test.assertEqual("previous location", service.getForecastNote());
+    service.setPosition(47.3770, 8.5418); // Back within the same forecast area.
+    Test.assert(!service.isForecastElsewhere());
+    return true;
+}
+
+(:test)
+function testEmptyModelValuesAreRejected(logger as Test.Logger) as Lang.Boolean {
+    var service = new MeteoSwissService(null);
+    var data = {
+        "daily" => {
+            "time" => ["2026-11-16"],
+            "temperature_2m_max" => [null],
+            "temperature_2m_min" => [null],
+            "precipitation_probability_max" => [null],
+            "wind_speed_10m_max" => [null],
+            "weather_code" => [null]
+        }
+    };
+    Test.assert(service.isValidResponse(data));
+    Test.assert(!service.hasForecastValues(data)); // Outside the MeteoSwiss area.
+    Test.assertEqual("Phone not connected", service.errorMessage(-104));
+    return true;
+}
+
+(:test)
+function testPlaceNameFromSwisstopo(logger as Test.Logger) as Lang.Boolean {
+    var service = new MeteoSwissService(null);
+    var data = {"results" => [{
+        "layerBodId" => "ch.swisstopo-vd.ortschaftenverzeichnis_plz",
+        "attributes" => {"plz" => 6900, "langtext" => "Lugano"}
+    }]};
+    Test.assertEqual("Lugano", service.placeFromResponse(data));
+    Test.assert(service.placeFromResponse({"results" => []}) == null); // Outside Switzerland.
+
+    service.weather = {"forecast" => [{"date" => "2030-01-01"}],
+                       "latitude" => 46.0037, "longitude" => 8.9511, "place" => "Lugano"};
+    service.latitude = 46.0037;
+    service.longitude = 8.9511;
+    Test.assertEqual("Lugano", service.getForecastNote());
+    return true;
+}
+
+(:test)
+function testCoordinateValidation(logger as Test.Logger) as Lang.Boolean {
+    var service = new MeteoSwissService(null);
+    Test.assert(service.isValidCoordinate(46.0037, 8.9511));
+    Test.assert(!service.isValidCoordinate(0.0, 0.0));     // No fix yet.
+    Test.assert(!service.isValidCoordinate(180.0, 180.0)); // Invalid placeholder.
     return true;
 }

@@ -230,9 +230,13 @@ class MeteoSwissView extends WatchUi.View {
             ageText = (age / 60).format("%.0f") + "m ago";
         }
         var prefix = service.isUsingCachedData() ? "Cached" : "Updated";
-        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 383, freshnessFont,
-                    prefix + " " + ageText, Graphics.TEXT_JUSTIFY_CENTER);
+        var text = prefix + " " + ageText;
+        // Say where the forecast is for, or why it may not match this spot.
+        var note = service.getForecastNote();
+        if (note != null) { text += " · " + note; }
+        var warning = service.isForecastElsewhere() || service.isUsingCachedData();
+        dc.setColor(warning ? ACCENT : QUIET, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, 383, freshnessFont, text, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     function drawClock(dc, width) {

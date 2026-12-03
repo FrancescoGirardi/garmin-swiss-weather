@@ -40,7 +40,7 @@ open "$CONNECT_IQ_SDK_HOME/bin/ConnectIQ.app"
 "$CONNECT_IQ_SDK_HOME/bin/monkeydo" bin/MeteoSwissWeather.prg fenix847mm
 ```
 
-Set a simulated location and allow Communications and Positioning. To preview the glance, turn on **Settings → Glance Launch Mode** in the simulator before loading the app.
+Set a simulated location (**Settings → Set Position**) and allow Communications and Positioning. The app's GPS request only gets an answer while **Simulation → Activity Data** is playing (press the play button); otherwise it waits 60 seconds and then uses the last known position. `./simulator-check.sh` builds the app and tests, runs the tests, and launches the app, logging to `bin/simulator-check.log`. To preview the glance, turn on **Settings → Glance Launch Mode** in the simulator before loading the app.
 
 ## Tests
 
@@ -63,9 +63,9 @@ To check a current Open-Meteo response, fetch the same fields used by the app an
 ## Project notes
 
 - `source/MeteoSwissService.mc` handles location, forecast requests, and response mapping. `source/MeteoSwissCache.mc` stores daily and hourly forecasts separately. The views render the watch app, hourly detail, and glance.
-- The app currently requests MeteoSwiss ICON-CH2 through Open-Meteo. MeteoSwiss's bulk forecast files are too large for a direct watch request. A future MeteoSwiss point-query API will need its own response mapping and careful checks of units, time periods, and symbol codes.
+- The app requests Open-Meteo's `meteoswiss_icon_seamless` model: ICON-CH1 (1 km) for the first 33 hours, then ICON-CH2 (2 km) to 120 hours. Outside the model's Alpine domain the values come back empty, and the app reports "Outside MeteoSwiss area". After each new forecast position, the app asks geo.admin.ch's `identify` service (layer `ch.swisstopo-vd.ortschaftenverzeichnis_plz`, attribute `langtext`) for the town name; a refresh within about 1 km reuses the saved name. MeteoSwiss's bulk forecast files are too large for a direct watch request. A future MeteoSwiss point-query API will need its own response mapping and careful checks of units, time periods, and symbol codes.
 - The weather symbols in `resources/icons` are original. MeteoSwiss's own graphics are not included.
-- Keep the forecast attribution in public descriptions: **MeteoSwiss ICON-CH2 via Open-Meteo**. Review the providers' terms before distributing the app, particularly if the app becomes commercial or attracts many users.
+- Keep the forecast attribution in public descriptions: **MeteoSwiss ICON-CH1 and ICON-CH2 via Open-Meteo**. Review the providers' terms before distributing the app, particularly if the app becomes commercial or attracts many users.
 
 ## Publish on GitHub
 
