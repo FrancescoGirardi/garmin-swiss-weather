@@ -9,4 +9,13 @@
     <bitmap id="WeatherStorm" filename="icons/storm.png" scope="glance" />
     <bitmap id="WeatherFog" filename="icons/fog.png" scope="glance" />
     <bitmap id="WeatherUnknown" filename="icons/unknown.png" scope="glance" />
+    <!-- Larger symbols for today's temperature on the main page. -->
+    <bitmap id="HeroSun" filename="icons-large/sun.png" />
+    <bitmap id="HeroPartCloud" filename="icons-large/part-cloud.png" />
+    <bitmap id="HeroCloud" filename="icons-large/cloud.png" />
+    <bitmap id="HeroRain" filename="icons-large/rain.png" />
+    <bitmap id="HeroSnow" filename="icons-large/snow.png" />
+    <bitmap id="HeroStorm" filename="icons-large/storm.png" />
+    <bitmap id="HeroFog" filename="icons-large/fog.png" />
+    <bitmap id="HeroUnknown" filename="icons-large/unknown.png" />
 </resources>

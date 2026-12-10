@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inter (SIL Open Font License 1.1, see licenses/Inter-OFL.txt), baked by tools/make-fonts.py. -->
+<resources>
+    <font id="InterHero" filename="fonts/inter_hero.fnt" antialias="true" />
+    <font id="InterRow" filename="fonts/inter_row.fnt" antialias="true" />
+    <font id="InterRowStrong" filename="fonts/inter_row_strong.fnt" antialias="true" />
+    <font id="InterSmall" filename="fonts/inter_small.fnt" antialias="true" />
+    <!-- Small subsets for the glance, which has a tight memory limit. -->
+    <font id="GlanceBig" filename="fonts/glance_big.fnt" antialias="true" scope="glance" />
+    <font id="GlanceSmall" filename="fonts/glance_small.fnt" antialias="true" scope="glance" />
+</resources>

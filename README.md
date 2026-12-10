@@ -1,17 +1,22 @@
 # Garmin Swiss Weather
 
-An independent weather app for Garmin's **fēnix 8, tactix 8, and quatix 8 AMOLED watches in 47 mm and 51 mm sizes**. It has been tested on the **quatix 8 47 mm**; the other models share the same Garmin device target but have not yet been tested on hardware. The app shows the time, date, battery level, and a three-day forecast on a dark blue screen. A small glance shows today's temperature without opening the full app.
+An independent weather app for Garmin's **fēnix 8, tactix 8, and quatix 8 AMOLED watches in 47 mm and 51 mm sizes**. It has been tested on the **quatix 8 47 mm**; the other models share the same Garmin device target but have not yet been tested on hardware. The app shows the next 24 hours of rain as a ring around the edge of the screen, the temperature now, a three-day forecast, and the battery level. A small glance shows today's temperature without opening the full app.
+
+Each segment of the ring is one hour, clockwise from the white dot at the top (now); brighter blue means a higher chance of rain. The line at the top sums it up, for example "Rain until 22:00" or "Dry next 24 h".
 
 Tap a day to explore its hourly temperature, rain chance, wind speed, and weather symbols. Keep swiping to continue into the following days. The app saves the last forecast so you can still see it when the connection is unavailable.
 
 ## On the watch
 
 <p align="center">
-  <img src="docs/images/forecast-overview.jpg" alt="Three-day forecast on a quatix 8" width="360">
-  <img src="docs/images/hourly-forecast.jpg" alt="Hourly forecast on a quatix 8" width="360">
+  <img src="docs/images/main-screen.png" alt="Main screen: rain ring, temperature now and three-day forecast" width="360">
+  <img src="docs/images/hourly-screen.png" alt="Hourly forecast page" width="360">
+</p>
+<p align="center">
+  <img src="docs/images/glance.png" alt="Glance with today's temperature and rain chance" width="300">
 </p>
 
-Three-day overview and hourly detail, photographed on a quatix 8 47 mm.
+Main screen, hourly forecast and glance, rendered at the watch's 454 × 454 pixel resolution with sample data.
 
 This is a **watch app**, so you open it from Apps. It does not replace your normal watch face.
 

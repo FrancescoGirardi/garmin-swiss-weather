@@ -9,14 +9,6 @@ using Toybox.WatchUi;
 // while each page stays within one date so the midnight boundary is clear.
 // The view reads the service's compact data as it is refreshed.
 class MeteoSwissHourlyView extends WatchUi.View {
-    const INK = 0xF1F8FB;
-    const MUTED = 0xA3BAC6;
-    const QUIET = 0x7894A3;
-    const ACCENT = 0x78D7EF;
-    const RULE = 0x244558;
-    const NAVY = 0x04131F;
-    const SEA = 0x071D2D;
-    const SEA_DEEP = 0x092538;
     const PAGE_SIZE = 6;
     const ROW_TOP = 158;
     const ROW_HEIGHT = 38;
@@ -26,10 +18,6 @@ class MeteoSwissHourlyView extends WatchUi.View {
     var dayIndex;
     var icons;
     var page = 0;
-    var titleFont;
-    var labelFont;
-    var valueFont;
-    var smallFont;
 
     function initialize(weatherService, index, weatherIcons) {
         View.initialize();
@@ -37,10 +25,6 @@ class MeteoSwissHourlyView extends WatchUi.View {
         startDayIndex = index;
         dayIndex = index;
         icons = weatherIcons;
-        titleFont = Graphics.getVectorFont({:face => "RobotoCondensedBold", :size => 32});
-        labelFont = Graphics.getVectorFont({:face => "RobotoRegular", :size => 18});
-        valueFont = Graphics.getVectorFont({:face => "RobotoCondensedBold", :size => 27});
-        smallFont = Graphics.getVectorFont({:face => "RobotoRegular", :size => 14});
     }
 
     function onShow() {
@@ -86,30 +70,35 @@ class MeteoSwissHourlyView extends WatchUi.View {
     function onUpdate(dc) {
         advancePastEmptyDay();
         var width = dc.getWidth();
-        drawBackground(dc, width);
+        MeteoSwissStyle.loadFonts();
+        var smallFont = MeteoSwissStyle.smallFont;
+        dc.setColor(MeteoSwissStyle.BACKGROUND, MeteoSwissStyle.BACKGROUND);
+        dc.clear();
+        if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
         var date = selectedDate();
         var rows = service.getHourlyForDay(dayIndex);
-        var cadence = "HOURLY FORECAST";
+        var cadence = "Hourly";
         if (rows != null && rows.size() > 1 && rows[1][0] - rows[0][0] >= 3) {
-            cadence = "3-HOUR FORECAST";
+            cadence = "Every 3 hours";
         }
-        dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 34, smallFont, cadence, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 56, titleFont, dateLabel(date), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(76, 71, smallFont, "BACK", Graphics.TEXT_JUSTIFY_LEFT);
+        dc.setColor(MeteoSwissStyle.ACCENT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, 30, smallFont, cadence, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(MeteoSwissStyle.INK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, 56, MeteoSwissStyle.rowStrongFont, dateLabel(date),
+                    Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(MeteoSwissStyle.QUIET, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(76, 72, smallFont, "‹ Back", Graphics.TEXT_JUSTIFY_LEFT);
 
         if (rows == null || rows.size() == 0) {
             drawEmpty(dc, width, service.isRefreshing() ?
                       service.getStatus() : "No hourly data yet",
-                      "CHECK PHONE · RETRYING");
+                      "Check phone · retrying");
             return;
         }
         var first = firstVisibleIndex(rows, date);
         var available = rows.size() - first;
         if (available <= 0) {
-            drawEmpty(dc, width, "No hours left today", "BACK TO 3-DAY VIEW");
+            drawEmpty(dc, width, "No hours left today", "Back to 3-day view");
             return;
         }
         var pages = pageCount(available);
@@ -118,75 +107,71 @@ class MeteoSwissHourlyView extends WatchUi.View {
         var end = begin + PAGE_SIZE;
         if (end > rows.size()) { end = rows.size(); }
 
-        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 105, smallFont,
+        dc.setColor(MeteoSwissStyle.QUIET, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, 100, smallFont,
                     (page + 1).toString() + " / " + pages.toString(),
                     Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(69, 130, smallFont, "TIME", Graphics.TEXT_JUSTIFY_LEFT);
-        dc.drawText(234, 130, smallFont, "TEMP", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(314, 130, smallFont, "RAIN", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.drawText(389, 130, smallFont, "km/h", Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.setColor(RULE, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(65, 151, 389, 151);
+        dc.drawText(69, 125, smallFont, "Time", Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(246, 125, smallFont, "Temp", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(334, 125, smallFont, "Rain", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(389, 125, smallFont, "km/h", Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.setColor(MeteoSwissStyle.HAIRLINE, Graphics.COLOR_TRANSPARENT);
+        dc.drawLine(65, 153, 389, 153);
 
         for (var i = begin; i < end; i += 1) {
             drawHour(dc, rows[i], i - begin);
         }
-        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
-        var from = page * PAGE_SIZE + 1;
-        var to = from + end - begin - 1;
-        var footer = from.toString() + "-" + to.toString() + " / " +
-                     available.toString();
+        // The page count sits at the top, so the narrow bottom edge only says
+        // where a swipe goes next.
+        var footer = null;
         if (page + 1 < pages) {
-            footer += "  ·  SWIPE FOR MORE";
+            footer = "Swipe for more";
         } else {
             var nextDay = nextDayWithHours(dayIndex);
             if (nextDay != null) {
-                footer += "  ·  NEXT " + dateLabel(dateForDay(nextDay)).substring(0, 3);
+                footer = "Next: " + dateLabel(dateForDay(nextDay)).substring(0, 3);
             }
         }
-        dc.drawText(width / 2, 405, smallFont, footer, Graphics.TEXT_JUSTIFY_CENTER);
+        if (footer != null) {
+            dc.setColor(MeteoSwissStyle.QUIET, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(width / 2, 394, smallFont, footer, Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
     function drawHour(dc, hour, row) {
         var y = ROW_TOP + row * ROW_HEIGHT;
-        if (row % 2 == 0) {
-            dc.setColor(SEA_DEEP, SEA_DEEP);
-            dc.fillRectangle(62, y, 330, ROW_HEIGHT);
-        }
-        dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(69, y + 7, labelFont,
-                    hour[0].format("%02d") + ":00", Graphics.TEXT_JUSTIFY_LEFT);
-        dc.drawBitmap(135, y + 1,
+        var rowFont = MeteoSwissStyle.rowFont;
+        // Text y is the line top; Inter's capitals start 8 px below it.
+        var textY = y + 1;
+        dc.setColor(MeteoSwissStyle.MUTED, Graphics.COLOR_TRANSPARENT);
+        // The smaller font lines up with the others' capitals (cap top y + 9).
+        dc.drawText(69, y + 3, MeteoSwissStyle.smallFont,
+                    MeteoSwissStyle.hourLabel(hour[0]), Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawBitmap(140, y + 1,
                       icons[MeteoSwissConditions.iconIndex(hour[4])]);
-        dc.setColor(INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(234, y + 2, valueFont,
-                    formatNumber(hour[1], "°"), Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.setColor(ACCENT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(314, y + 7, labelFont,
-                    formatNumber(hour[2], "%"), Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(389, y + 7, labelFont,
+        dc.setColor(MeteoSwissStyle.INK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(246, textY, MeteoSwissStyle.rowStrongFont,
+                    MeteoSwissStyle.temperature(hour[1]), Graphics.TEXT_JUSTIFY_RIGHT);
+        // Likely rain stands out; low chances stay quiet.
+        var rain = hour[2];
+        dc.setColor(rain != null && rain >= MeteoSwissStyle.WET_PERCENT ?
+                    MeteoSwissStyle.ACCENT : MeteoSwissStyle.QUIET,
+                    Graphics.COLOR_TRANSPARENT);
+        dc.drawText(334, textY, rowFont,
+                    MeteoSwissStyle.percent(rain), Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.setColor(MeteoSwissStyle.MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(389, textY, rowFont,
                     formatNumber(hour[3], ""), Graphics.TEXT_JUSTIFY_RIGHT);
-        dc.setColor(RULE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(MeteoSwissStyle.HAIRLINE, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(65, y + ROW_HEIGHT - 1, 389, y + ROW_HEIGHT - 1);
     }
 
     function drawEmpty(dc, width, message, hint) {
-        dc.setColor(MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 221, labelFont, message, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 405, smallFont, hint,
+        dc.setColor(MeteoSwissStyle.MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, 214, MeteoSwissStyle.rowFont, message, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(MeteoSwissStyle.QUIET, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, 394, MeteoSwissStyle.smallFont, hint,
                     Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
-    function drawBackground(dc, width) {
-        dc.setColor(NAVY, NAVY);
-        dc.clear();
-        dc.setColor(SEA, SEA);
-        dc.fillCircle(width / 2, 515, 350);
-        dc.setColor(SEA_DEEP, SEA_DEEP);
-        dc.fillCircle(width / 2, 540, 300);
     }
 
     function selectedDate() {
@@ -236,16 +221,16 @@ class MeteoSwissHourlyView extends WatchUi.View {
     }
 
     function dateLabel(date) {
-        if (date == null || date.length() < 10) { return "FORECAST"; }
+        if (date == null || date.length() < 10) { return "Forecast"; }
         var moment = Gregorian.moment({
             :year => date.substring(0, 4).toNumber(),
             :month => date.substring(5, 7).toNumber(),
             :day => date.substring(8, 10).toNumber(),
             :hour => 12
         });
-        var weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-        var months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-                      "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        var weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         var day = Gregorian.info(moment, Time.FORMAT_SHORT);
         return weekdays[day.day_of_week - 1] + " " +
                date.substring(8, 10) + " " + months[date.substring(5, 7).toNumber() - 1];
